@@ -124,8 +124,9 @@ def build_dataset(source_dir: Path, output_path: Path) -> dict:
         except Exception as exc:
             problems.append(f"{fpath.name}: {exc}")
 
+    sorted_stamps = sorted(merged.keys())
     days: dict[str, dict[str, list]] = {}
-    for stamp in sorted(merged.keys()):
+    for stamp in sorted_stamps:
         date_str, time_str = stamp.split(" ")
         day = days.get(date_str)
         if day is None:
@@ -146,6 +147,7 @@ def build_dataset(source_dir: Path, output_path: Path) -> dict:
         "source_files": len(files),
         "days_count": len(days),
         "records_count": len(merged),
+        "latest_timestamp": sorted_stamps[-1] if sorted_stamps else None,
         "problems": problems,
         "days": days,
     }

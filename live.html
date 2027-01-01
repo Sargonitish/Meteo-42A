@@ -216,6 +216,54 @@
     color: var(--sc-danger);
   }
 
+  .live-change-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 10px var(--space-4);
+    margin-bottom: var(--space-4);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--sc-border);
+    background: var(--sc-surface);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .live-change-strip[data-changed="true"] {
+    border-color: var(--sc-ok-border);
+    background: var(--sc-ok-soft);
+  }
+
+  .change-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .change-key {
+    color: var(--sc-ink-muted);
+    margin-right: 4px;
+  }
+
+  .change-val {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--sc-ink);
+  }
+
+  .change-delta {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--sc-ink-soft);
+  }
+
+  .live-change-strip[data-changed="true"] .change-delta {
+    color: var(--sc-ok);
+  }
+
   .banner {
     display: none;
     align-items: flex-start;
@@ -655,6 +703,14 @@
     </div>
   </div>
 
+  <div class="live-change-strip" id="changeStrip" data-changed="false" aria-live="polite">
+    <div class="change-group">
+      <span><span class="change-key">Latest reading:</span><span class="change-val" id="latestReading">--</span></span>
+      <span><span class="change-key">Mode:</span><span class="change-val" id="connMode">Auto Feed (7m)</span></span>
+    </div>
+    <div class="change-delta" id="changeDeltaText">Waiting for first load...</div>
+  </div>
+
   <div class="banner" id="warnBanner" role="alert">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink:0;margin-top:2px">
       <circle cx="12" cy="12" r="10"></circle>
@@ -847,6 +903,10 @@
   let statusPrefix = "";
   let listboxOpen = false;
   let activeOptionIdx = -1;
+  let prevRecordCount = null;
+  let prevLatestStamp = null;
+  let liveServerConnected = false;
+  let eventSource = null;
 
   const valid = arr => (arr || []).filter(v => v !== null && Number.isFinite(v));
   const energyKwh = arr => {
@@ -1288,8 +1348,31 @@
       selectedDate = target;
       rebuildDateListbox();
       selectDate(target, followLatest);
-      setBadge("live", "Auto-refresh 7m");
+      setBadge("live", liveServerConnected ? "Live Server (SSE + 7m)" : "Auto-refresh 7m");
       statusPrefix = `${metaInfo.sourceLabel} | ${sortedDates.length} days, ${metaInfo.records} readings | Updated ${new Date().toLocaleTimeString()}`;
+
+      const lastDate = sortedDates[sortedDates.length - 1];
+      const lastTimes = days[lastDate] ? days[lastDate].time : [];
+      const latestStamp = metaInfo.latestTimestamp || (lastTimes.length ? `${lastDate} ${lastTimes[lastTimes.length - 1]}` : "--");
+      $("latestReading").textContent = latestStamp;
+
+      const strip = $("changeStrip");
+      if (prevRecordCount === null) {
+        strip.dataset.changed = "false";
+        $("changeDeltaText").textContent = `Loaded ${metaInfo.records.toLocaleString()} readings at ${new Date().toLocaleTimeString()}`;
+      } else {
+        const delta = metaInfo.records - prevRecordCount;
+        if (delta > 0 || (latestStamp !== "--" && latestStamp !== prevLatestStamp)) {
+          strip.dataset.changed = "true";
+          const deltaLabel = delta > 0 ? `+${delta} new reading${delta === 1 ? "" : "s"}` : "Data updated";
+          $("changeDeltaText").textContent = `${deltaLabel} at ${new Date().toLocaleTimeString()}`;
+        } else {
+          strip.dataset.changed = "false";
+          $("changeDeltaText").textContent = `No new readings at ${new Date().toLocaleTimeString()}`;
+        }
+      }
+      prevRecordCount = metaInfo.records;
+      prevLatestStamp = latestStamp;
     } else {
       selectedDate = null;
       rebuildDateListbox();
@@ -1323,13 +1406,19 @@
           {
             station: json.station,
             timezone: json.timezone,
-            sourceLabel: `Auto feed (${json.source_files || 0} archive(s))`,
+            latestTimestamp: json.latest_timestamp,
+            sourceLabel: liveServerConnected
+              ? `Live server (${json.source_files || 0} file(s))`
+              : `Auto feed (${json.source_files || 0} archive(s))`,
             records: json.records_count || 0,
             problems: json.problems || [],
           },
           isAuto
         );
-        $("footerMode").textContent = "Source: data/radiation_data.json | Auto-refresh every 7 minutes";
+        $("connMode").textContent = liveServerConnected ? "Live Server (SSE + 7m)" : "Auto Feed (7m)";
+        $("footerMode").textContent = liveServerConnected
+          ? "Source: live_server.py (instant file watch + 7-minute refresh)"
+          : "Source: data/radiation_data.json | Auto-refresh every 7 minutes";
       }
     } catch (err) {
       if (sourceMode === "feed" && !sortedDates.length) {
@@ -1429,9 +1518,41 @@
     $("footerMode").textContent = "Source: Uploaded files | Use Choose data folder or update_data.py for live 7-minute refresh";
   }
 
-  $("btnPickFolder").addEventListener("click", pickFolder);
+  function connectLiveEvents() {
+    if (!window.EventSource || !location.protocol.startsWith("http")) return;
+    try {
+      eventSource = new EventSource("/api/events");
+      eventSource.addEventListener("connected", () => {
+        liveServerConnected = true;
+        $("connMode").textContent = "Live Server (SSE + 7m)";
+        setBadge("live", "Live Server (SSE + 7m)");
+      });
+      eventSource.addEventListener("dataset_updated", () => {
+        if (sourceMode === "feed") refreshData(true);
+      });
+      eventSource.onerror = () => {
+        // Silently fall back to standard 7-minute feed polling (e.g., on GitHub Pages)
+        if (!liveServerConnected && eventSource) {
+          eventSource.close();
+          eventSource = null;
+        }
+      };
+    } catch (_) {}
+  }
+
+  $("btnPickFolder").addEventListener("click", () => {
+    $("connMode").textContent = "Local Folder (7m)";
+    pickFolder();
+  });
   $("btnEmptyPick").addEventListener("click", pickFolder);
-  $("btnRefresh").addEventListener("click", () => refreshData(false));
+  $("btnRefresh").addEventListener("click", async () => {
+    if (liveServerConnected && sourceMode === "feed") {
+      try {
+        await fetch("/api/refresh", { method: "POST" });
+      } catch (_) {}
+    }
+    refreshData(false);
+  });
   $("btnExport").addEventListener("click", exportCsv);
   $("fileUpload").addEventListener("change", e => handleUploadedFiles(e.target.files));
 
@@ -1540,6 +1661,7 @@
   });
 
   setInterval(updateCountdownText, 1000);
+  connectLiveEvents();
   refreshData(false);
 })();
 </script>
