@@ -1,0 +1,1635 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meteo-42A Solar Radiation Dashboard</title>
+<script src="assets/chart.min.js"></script>
+<style>
+  :root {
+    --bg-canvas: #f7f6f2;
+    --bg-surface: #ffffff;
+    --bg-subtle: #efede8;
+    --bg-hover: #e7e4dd;
+    --text-primary: #18181b;
+    --text-secondary: #52525b;
+    --text-muted: #71717a;
+    --border-subtle: #e4e2db;
+    --border-strong: #c9c5ba;
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-fg: #ffffff;
+    --accent-soft: #eff6ff;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --danger-border: #fecaca;
+    --ok: #15803d;
+    --ok-soft: #f0fdf4;
+    --ok-border: #bbf7d0;
+    --series-global: #1d4ed8;
+    --series-shadow: #0d9488;
+    --series-shadowband: #d97706;
+    --series-direct: #7c3aed;
+    --series-sun-csd: #1d4ed8;
+    --series-sun-wmo: #d97706;
+    --grid-line: #eceae4;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 0.9375rem;
+    --text-lg: 1.125rem;
+    --text-display: 2.35rem;
+    --focus-ring: 0 0 0 3px rgba(29, 78, 216, 0.28);
+    --transition-fast: 140ms ease;
+  }
+
+  [data-theme="dark"] {
+    --bg-canvas: #111214;
+    --bg-surface: #181a1e;
+    --bg-subtle: #22252b;
+    --bg-hover: #2c3038;
+    --text-primary: #f4f4f5;
+    --text-secondary: #a1a1aa;
+    --text-muted: #8b8b96;
+    --border-subtle: #2a2d35;
+    --border-strong: #3f4450;
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
+    --accent-fg: #0b1120;
+    --accent-soft: #172554;
+    --danger: #f87171;
+    --danger-soft: #2a1215;
+    --danger-border: #7f1d1d;
+    --ok: #4ade80;
+    --ok-soft: #0f291a;
+    --ok-border: #166534;
+    --series-global: #60a5fa;
+    --series-shadow: #2dd4bf;
+    --series-shadowband: #fbbf24;
+    --series-direct: #a78bfa;
+    --series-sun-csd: #60a5fa;
+    --series-sun-wmo: #fbbf24;
+    --grid-line: #24272f;
+    --focus-ring: 0 0 0 3px rgba(96, 165, 250, 0.35);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: var(--space-4);
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-bottom: var(--space-5);
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: var(--space-5);
+  }
+
+  .header-top {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .eyebrow {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  h1 {
+    margin: var(--space-1) 0 0;
+    font-size: clamp(1.85rem, 4vw, var(--text-display));
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    max-width: 24ch;
+  }
+
+  .status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--ok-border);
+    background: var(--ok-soft);
+    color: var(--ok);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  .status-pill[data-state="idle"] {
+    border-color: var(--border-subtle);
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+  }
+
+  .status-pill[data-state="error"] {
+    border-color: var(--danger-border);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Alert banner */
+  .banner {
+    display: none;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-4);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--danger-border);
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: var(--text-sm);
+  }
+
+  .banner.visible { display: flex; }
+
+  /* Controls toolbar */
+  .toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-5);
+  }
+
+  .toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .btn[data-loading="true"] {
+    opacity: 0.72;
+    cursor: wait;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 600;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .btn-icon {
+    width: 38px;
+    padding: 0;
+  }
+
+  /* Custom accessible date picker (replaces native select) */
+  .date-picker {
+    position: relative;
+    min-width: 156px;
+  }
+
+  .date-trigger {
+    width: 100%;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .date-listbox {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 280px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+    z-index: 30;
+    display: none;
+  }
+
+  .date-listbox.open { display: block; }
+
+  .date-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    color: var(--text-primary);
+  }
+
+  .date-option:hover,
+  .date-option.active {
+    background: var(--bg-subtle);
+  }
+
+  .date-option[aria-selected="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .check-label input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+  }
+
+  .kpi-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .kpi-label {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .kpi-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .kpi-sub {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Charts layout */
+  .section-title {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: var(--space-6) 0 var(--space-3);
+  }
+
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    min-width: 0;
+  }
+
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .card-head h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .card-meta {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-box {
+    position: relative;
+    height: 260px;
+    width: 100%;
+  }
+
+  .chart-box-tall {
+    height: 290px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: var(--space-8) var(--space-4);
+    background: var(--bg-surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    margin: var(--space-5) 0;
+  }
+
+  .empty-state.visible { display: flex; }
+
+  .empty-state h2 {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: var(--text-lg);
+  }
+
+  .empty-state p {
+    margin: 0 0 var(--space-4);
+    max-width: 48ch;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  /* Table */
+  details.card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: var(--text-lg);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  details.card summary::-webkit-details-marker { display: none; }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: var(--space-3);
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  th {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--bg-subtle);
+  }
+
+  th:first-child, td:first-child {
+    text-align: left;
+    font-family: var(--font-mono);
+  }
+
+  tbody tr:hover {
+    background: var(--bg-subtle);
+  }
+
+  tbody tr.selected-row {
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  .footer {
+    margin-top: var(--space-8);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .drop-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(29, 78, 216, 0.12);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: var(--space-4);
+  }
+
+  .drop-overlay.visible { display: flex; }
+
+  .drop-box {
+    background: var(--bg-surface);
+    border: 2px dashed var(--accent);
+    border-radius: var(--radius-lg);
+    padding: var(--space-8);
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Responsive min-width layers */
+  @media (min-width: 640px) {
+    .page { padding: var(--space-6); }
+    .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .toolbar {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+
+  @media (min-width: 960px) {
+    .header-top {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .span-2 { grid-column: 1 / -1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+  <div class="drop-box">Drop Meteo-42A .zip, .csv.gz, or .csv files to load</div>
+</div>
+
+<main class="page">
+  <header class="header">
+    <div class="header-top">
+      <div>
+        <div class="eyebrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <span id="stationLabel">Meteo-42A Station Telemetry (UTC+05:30)</span>
+        </div>
+        <h1>Solar Radiation Dashboard</h1>
+        <div class="status-line">
+          <span class="status-pill" id="liveBadge" data-state="idle">Connecting</span>
+          <span id="statusText">Loading latest radiation data...</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn" id="btnTheme" aria-label="Toggle dark mode">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <span id="themeLabel">Dark</span>
+        </button>
+        <button type="button" class="btn" id="btnExport" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Export CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="banner" id="warnBanner" role="alert">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex-shrink:0;margin-top:2px">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="12" y1="8" x2="12" y2="12"></line>
+      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+    </svg>
+    <span id="warnText"></span>
+  </div>
+
+  <section class="toolbar" aria-label="Data source and date controls">
+    <div class="toolbar-group">
+      <button type="button" class="btn btn-primary" id="btnPickFolder">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
+        </svg>
+        <span>Choose data folder</span>
+      </button>
+      <label class="btn" for="fileUpload">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <span>Load ZIP / CSV</span>
+        <input type="file" id="fileUpload" class="sr-only" multiple accept=".zip,.gz,.csv">
+      </label>
+      <button type="button" class="btn" id="btnRefresh">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+          <path d="M16 16h5v5"></path>
+        </svg>
+        <span>Refresh now</span>
+      </button>
+    </div>
+
+    <div class="toolbar-group">
+      <button type="button" class="btn btn-icon" id="btnPrev" aria-label="Previous day" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <div class="date-picker" id="datePicker">
+        <button
+          type="button"
+          class="btn date-trigger"
+          id="dateTrigger"
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-controls="dateListbox"
+          aria-label="Select date"
+          disabled
+        >
+          <span id="dateTriggerLabel">No dates</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <ul class="date-listbox" id="dateListbox" role="listbox" tabindex="-1" aria-label="Available dates"></ul>
+      </div>
+
+      <button type="button" class="btn btn-icon" id="btnNext" aria-label="Next day" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+      <button type="button" class="btn" id="btnLatest" disabled>Latest day</button>
+      <label class="check-label">
+        <input type="checkbox" id="chkCycle">
+        <span>Cycle day every 7m</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="empty-state" id="emptyState" aria-live="polite">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
+    </svg>
+    <h2>No radiation dataset loaded yet</h2>
+    <p>Choose your local Meteo-42A data folder (auto-refreshes every 7 minutes), drop a .zip or .csv.gz archive onto this page, or run <code>python update_data.py</code> alongside a local server.</p>
+    <button type="button" class="btn btn-primary" id="btnEmptyPick">Choose data folder</button>
+  </section>
+
+  <div id="dashboardContent">
+    <section class="kpi-grid" id="kpiGrid" aria-label="Selected day summary metrics"></section>
+
+    <div class="section-title">Intraday Irradiance (10-minute intervals)</div>
+    <section class="chart-grid">
+      <article class="card">
+        <div class="card-head">
+          <h2>Global Radiation</h2>
+          <span class="card-meta" id="metaGlobal">W/m^2</span>
+        </div>
+        <div class="chart-box"><canvas id="cGlobal"></canvas></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Diffuse Radiation (2 Types)</h2>
+          <span class="card-meta" id="metaDiffuse">Shadow Pyranometer vs. Shadowband Pyranometer (W/m^2)</span>
+        </div>
+        <div class="chart-box"><canvas id="cDiffuse"></canvas></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Direct Radiation (Normal Incidence)</h2>
+          <span class="card-meta" id="metaDirect">W/m^2</span>
+        </div>
+        <div class="chart-box"><canvas id="cDirect"></canvas></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Sunshine Duration by Hour</h2>
+          <span class="card-meta" id="metaSun">Minutes per hour (Sun Sensor vs. Direct &gt; 120 W/m^2)</span>
+        </div>
+        <div class="chart-box"><canvas id="cSun"></canvas></div>
+      </article>
+    </section>
+
+    <div class="section-title">Monthly Overview</div>
+    <section class="chart-grid">
+      <article class="card span-2">
+        <div class="card-head">
+          <h2 id="titleMonthSun">Daily Sunshine Hours</h2>
+          <span class="card-meta">Hours per day (Sun Sensor vs. Direct &gt; 120 W/m^2)</span>
+        </div>
+        <div class="chart-box chart-box-tall"><canvas id="cMonthSun"></canvas></div>
+      </article>
+
+      <article class="card span-2">
+        <div class="card-head">
+          <h2 id="titleMonthEnergy">Daily Solar Energy</h2>
+          <span class="card-meta">kWh/m^2 per day (Global, Shadow Pyranometer, Shadowband Pyranometer, Direct)</span>
+        </div>
+        <div class="chart-box chart-box-tall"><canvas id="cMonthEnergy"></canvas></div>
+      </article>
+
+      <details class="card span-2" id="totalsDetails">
+        <summary>
+          <span>Daily Totals Table</span>
+          <span class="card-meta">Click any row to inspect that day</span>
+        </summary>
+        <div class="table-wrap">
+          <table id="totalsTable"></table>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <footer class="footer">
+    <span>Meteo-42A Solar Radiation Monitoring</span>
+    <span id="footerMode">Auto-refresh interval: 7 minutes</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const REFRESH_MS = 7 * 60 * 1000; // 7 minutes
+  const JSON_FEED_URL = "data/radiation_data.json";
+  const SLOTS = Array.from({ length: 144 }, (_, i) =>
+    String(Math.floor(i / 6)).padStart(2, "0") + ":" + String((i % 6) * 10).padStart(2, "0")
+  );
+  const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"));
+  const WANTED = /\.(zip|gz|csv)$/i;
+
+  const COLUMNS = {
+    global: "Global Radiation;solar_irradiance;Avg",
+    dif_shadow: "Diffuse Radiation (Tracker);solar_ir;Avg",
+    dif_shadowband: "Diffuse Radiation (Shadow Ring);solar_ir;Avg",
+    direct: "Direct Solar Radiation;solar_DNI;Avg",
+    sun: "CSD Sun Status;other;Avg",
+  };
+
+  const $ = id => document.getElementById(id);
+  const charts = {};
+  const fileCache = new Map();
+
+  let sourceMode = "feed"; // "feed" | "folder" | "upload"
+  let folderHandle = null;
+  let days = {};
+  let sortedDates = [];
+  let selectedDate = null;
+  let followLatest = true;
+  let nextRefreshAt = 0;
+  let refreshTimer = null;
+  let statusPrefix = "";
+  let listboxOpen = false;
+  let activeOptionIdx = -1;
+
+  // Helpers
+  const valid = arr => (arr || []).filter(v => v !== null && Number.isFinite(v));
+  const energyKwh = arr => {
+    const v = valid(arr);
+    return v.length ? v.reduce((sum, x) => sum + Math.max(x, 0), 0) / 6000 : null;
+  };
+  const peakVal = arr => {
+    const v = valid(arr);
+    return v.length ? Math.max(...v) : null;
+  };
+  const sunSensorHours = d => {
+    const v = valid(d.sun);
+    return v.length ? v.reduce((sum, x) => sum + Math.max(x, 0), 0) / 6 : null;
+  };
+  const sunWmoHours = d => {
+    const v = valid(d.direct);
+    return v.length ? v.filter(x => x > 120).length / 6 : null;
+  };
+  const fmt = (val, digits = 2) => (val === null || !Number.isFinite(val) ? "--" : val.toFixed(digits));
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function showWarning(msg) {
+    const banner = $("warnBanner");
+    if (msg) {
+      $("warnText").textContent = msg;
+      banner.classList.add("visible");
+    } else {
+      $("warnText").textContent = "";
+      banner.classList.remove("visible");
+    }
+  }
+
+  function setBadge(state, label) {
+    const el = $("liveBadge");
+    el.dataset.state = state;
+    el.textContent = label;
+  }
+
+  function onAxis(dayObj, key) {
+    const out = Array(144).fill(null);
+    const times = dayObj.time || [];
+    const vals = dayObj[key] || [];
+    for (let i = 0; i < times.length; i++) {
+      const t = times[i];
+      const idx = Number(t.slice(0, 2)) * 6 + Math.floor(Number(t.slice(3, 5)) / 10);
+      if (idx >= 0 && idx < 144) out[idx] = vals[i] ?? null;
+    }
+    return out;
+  }
+
+  function drawChart(canvasId, type, labels, seriesList, yLabel) {
+    const textSecondary = cssVar("--text-secondary");
+    const gridColor = cssVar("--grid-line");
+    const datasets = seriesList.map(([label, data, color, fill]) => ({
+      label,
+      data,
+      borderColor: color,
+      backgroundColor: type === "line" && fill ? color + "1f" : color,
+      fill: Boolean(fill),
+      borderWidth: type === "line" ? 2 : 0,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      tension: type === "line" ? 0.2 : 0,
+      borderRadius: type === "bar" ? 3 : 0,
+      spanGaps: false,
+    }));
+
+    if (charts[canvasId]) {
+      const ch = charts[canvasId];
+      ch.data = { labels, datasets };
+      ch.options.scales.x.ticks.color = textSecondary;
+      ch.options.scales.y.ticks.color = textSecondary;
+      ch.options.scales.y.grid.color = gridColor;
+      ch.options.scales.y.title.color = textSecondary;
+      ch.options.plugins.legend.labels.color = textSecondary;
+      ch.update("none");
+      return;
+    }
+
+    charts[canvasId] = new Chart($(canvasId), {
+      type,
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            display: seriesList.length > 1,
+            position: "top",
+            align: "end",
+            labels: {
+              color: textSecondary,
+              boxWidth: 10,
+              boxHeight: 10,
+              usePointStyle: true,
+              pointStyle: "circle",
+              padding: 14,
+              font: { size: 12 },
+            },
+          },
+          tooltip: {
+            padding: 10,
+            cornerRadius: 6,
+          },
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: textSecondary, maxTicksLimit: 12, maxRotation: 0, font: { size: 11 } },
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: gridColor },
+            ticks: { color: textSecondary, font: { size: 11 } },
+            title: {
+              display: Boolean(yLabel),
+              text: yLabel || "",
+              color: textSecondary,
+              font: { size: 11 },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  function renderDay() {
+    const d = days[selectedDate];
+    if (!d) return;
+
+    const cGlobal = cssVar("--series-global");
+    const cShadow = cssVar("--series-shadow");
+    const cShadowband = cssVar("--series-shadowband");
+    const cDirect = cssVar("--series-direct");
+    const cSunCsd = cssVar("--series-sun-csd");
+    const cSunWmo = cssVar("--series-sun-wmo");
+
+    const kpis = [
+      {
+        label: "Global Radiation",
+        value: fmt(energyKwh(d.global)),
+        unit: "kWh/m^2",
+        sub: "Peak: " + fmt(peakVal(d.global), 0) + " W/m^2",
+        color: cGlobal,
+      },
+      {
+        label: "Shadow Pyranometer",
+        value: fmt(energyKwh(d.dif_shadow)),
+        unit: "kWh/m^2",
+        sub: "Tracker diffuse, peak " + fmt(peakVal(d.dif_shadow), 0) + " W/m^2",
+        color: cShadow,
+      },
+      {
+        label: "Shadowband Pyranometer",
+        value: fmt(energyKwh(d.dif_shadowband)),
+        unit: "kWh/m^2",
+        sub: "Shadow ring, peak " + fmt(peakVal(d.dif_shadowband), 0) + " W/m^2",
+        color: cShadowband,
+      },
+      {
+        label: "Direct Radiation",
+        value: fmt(energyKwh(d.direct)),
+        unit: "kWh/m^2",
+        sub: "Peak: " + fmt(peakVal(d.direct), 0) + " W/m^2",
+        color: cDirect,
+      },
+      {
+        label: "Sunshine (Sun Sensor)",
+        value: fmt(sunSensorHours(d), 1),
+        unit: "hours",
+        sub: "CSD status integration",
+        color: cSunCsd,
+      },
+      {
+        label: "Sunshine (Direct > 120)",
+        value: fmt(sunWmoHours(d), 1),
+        unit: "hours",
+        sub: "WMO DNI threshold",
+        color: cSunWmo,
+      },
+    ];
+
+    $("kpiGrid").innerHTML = kpis
+      .map(
+        k => `<div class="kpi-card">
+          <div class="kpi-label"><span class="swatch" style="background:${k.color}"></span>${k.label}</div>
+          <div class="kpi-value">${k.value} <span style="font-size:0.8rem;font-weight:500;color:var(--text-muted)">${k.unit}</span></div>
+          <div class="kpi-sub">${k.sub}</div>
+        </div>`
+      )
+      .join("");
+
+    $("metaGlobal").textContent = `${selectedDate} (${d.time.length}/144 slots, W/m^2)`;
+    $("metaDiffuse").textContent = `Shadow Pyranometer vs. Shadowband Pyranometer (W/m^2)`;
+    $("metaDirect").textContent = `Normal incidence DNI (W/m^2)`;
+    $("metaSun").textContent = `Total: ${fmt(sunSensorHours(d), 1)} h (CSD) / ${fmt(sunWmoHours(d), 1)} h (WMO)`;
+
+    drawChart("cGlobal", "line", SLOTS, [["Global Radiation", onAxis(d, "global"), cGlobal, true]], "W/m^2");
+    drawChart(
+      "cDiffuse",
+      "line",
+      SLOTS,
+      [
+        ["Shadow Pyranometer (Tracker)", onAxis(d, "dif_shadow"), cShadow, false],
+        ["Shadowband Pyranometer (Ring)", onAxis(d, "dif_shadowband"), cShadowband, false],
+      ],
+      "W/m^2"
+    );
+    drawChart("cDirect", "line", SLOTS, [["Direct Radiation (DNI)", onAxis(d, "direct"), cDirect, true]], "W/m^2");
+
+    const perHour = (key, toMinutes) => {
+      const series = onAxis(d, key);
+      return HOURS.map((_, h) => {
+        const slice = valid(series.slice(h * 6, h * 6 + 6));
+        return slice.length ? slice.reduce((acc, x) => acc + toMinutes(x), 0) : null;
+      });
+    };
+
+    drawChart(
+      "cSun",
+      "bar",
+      HOURS.map(h => h + ":00"),
+      [
+        ["Sun Sensor (CSD)", perHour("sun", x => Math.max(x, 0) * 10), cSunCsd, false],
+        ["Direct > 120 W/m^2 (WMO)", perHour("direct", x => (x > 120 ? 10 : 0)), cSunWmo, false],
+      ],
+      "Minutes"
+    );
+  }
+
+  function renderMonth() {
+    if (!selectedDate) return;
+    const monthPrefix = selectedDate.slice(0, 7);
+    const monthDates = sortedDates.filter(dt => dt.slice(0, 7) === monthPrefix);
+    const list = monthDates.map(dt => days[dt]);
+    const labels = monthDates.map(dt => dt.slice(8));
+
+    const cGlobal = cssVar("--series-global");
+    const cShadow = cssVar("--series-shadow");
+    const cShadowband = cssVar("--series-shadowband");
+    const cDirect = cssVar("--series-direct");
+    const cSunCsd = cssVar("--series-sun-csd");
+    const cSunWmo = cssVar("--series-sun-wmo");
+
+    $("titleMonthSun").textContent = `Daily Sunshine Hours (${monthPrefix})`;
+    $("titleMonthEnergy").textContent = `Daily Solar Energy (${monthPrefix})`;
+
+    drawChart(
+      "cMonthSun",
+      "bar",
+      labels,
+      [
+        ["Sun Sensor (CSD)", list.map(sunSensorHours), cSunCsd, false],
+        ["Direct > 120 W/m^2 (WMO)", list.map(sunWmoHours), cSunWmo, false],
+      ],
+      "Hours"
+    );
+
+    drawChart(
+      "cMonthEnergy",
+      "bar",
+      labels,
+      [
+        ["Global", list.map(d => energyKwh(d.global)), cGlobal, false],
+        ["Shadow Pyranometer", list.map(d => energyKwh(d.dif_shadow)), cShadow, false],
+        ["Shadowband Pyranometer", list.map(d => energyKwh(d.dif_shadowband)), cShadowband, false],
+        ["Direct", list.map(d => energyKwh(d.direct)), cDirect, false],
+      ],
+      "kWh/m^2"
+    );
+
+    const headerRow =
+      "<thead><tr>" +
+      "<th>Date</th><th>Slots</th><th>Global (kWh/m^2)</th>" +
+      "<th>Shadow Pyranometer</th><th>Shadowband Pyranometer</th>" +
+      "<th>Direct (kWh/m^2)</th><th>Sun h (CSD)</th><th>Sun h (WMO)</th>" +
+      "</tr></thead>";
+
+    const bodyRows = monthDates
+      .map(dt => {
+        const d = days[dt];
+        const cls = dt === selectedDate ? ' class="selected-row"' : "";
+        return (
+          `<tr${cls} data-date="${dt}" style="cursor:pointer">` +
+          `<td>${dt}</td><td>${d.time.length}</td>` +
+          `<td>${fmt(energyKwh(d.global))}</td>` +
+          `<td>${fmt(energyKwh(d.dif_shadow))}</td>` +
+          `<td>${fmt(energyKwh(d.dif_shadowband))}</td>` +
+          `<td>${fmt(energyKwh(d.direct))}</td>` +
+          `<td>${fmt(sunSensorHours(d), 1)}</td>` +
+          `<td>${fmt(sunWmoHours(d), 1)}</td>` +
+          "</tr>"
+        );
+      })
+      .join("");
+
+    $("totalsTable").innerHTML = headerRow + "<tbody>" + bodyRows + "</tbody>";
+  }
+
+  // Accessible custom date listbox
+  function rebuildDateListbox() {
+    const listbox = $("dateListbox");
+    listbox.innerHTML = sortedDates
+      .map(
+        (dt, idx) =>
+          `<li class="date-option" role="option" id="date-opt-${idx}" data-date="${dt}" aria-selected="${dt === selectedDate ? "true" : "false"}">` +
+          `<span>${dt}</span>` +
+          `<span style="font-size:11px;color:var(--text-muted)">${days[dt].time.length}/144</span>` +
+          `</li>`
+      )
+      .join("");
+
+    const hasDates = sortedDates.length > 0;
+    $("dateTrigger").disabled = !hasDates;
+    $("btnLatest").disabled = !hasDates;
+    $("btnExport").disabled = !hasDates;
+    $("dateTriggerLabel").textContent = selectedDate || "No dates";
+    updateNavButtons();
+  }
+
+  function updateNavButtons() {
+    const idx = sortedDates.indexOf(selectedDate);
+    $("btnPrev").disabled = idx <= 0;
+    $("btnNext").disabled = idx < 0 || idx >= sortedDates.length - 1;
+  }
+
+  function openListbox() {
+    if (!sortedDates.length) return;
+    listboxOpen = true;
+    $("dateListbox").classList.add("open");
+    $("dateTrigger").setAttribute("aria-expanded", "true");
+    activeOptionIdx = Math.max(0, sortedDates.indexOf(selectedDate));
+    highlightOption(activeOptionIdx);
+    $("dateListbox").focus();
+  }
+
+  function closeListbox(returnFocus) {
+    listboxOpen = false;
+    $("dateListbox").classList.remove("open");
+    $("dateTrigger").setAttribute("aria-expanded", "false");
+    if (returnFocus) $("dateTrigger").focus();
+  }
+
+  function highlightOption(idx) {
+    const opts = $("dateListbox").querySelectorAll(".date-option");
+    opts.forEach((el, i) => el.classList.toggle("active", i === idx));
+    if (opts[idx]) opts[idx].scrollIntoView({ block: "nearest" });
+  }
+
+  function selectDate(dateStr, keepFollowing) {
+    if (!days[dateStr]) return;
+    selectedDate = dateStr;
+    followLatest = keepFollowing ?? dateStr === sortedDates[sortedDates.length - 1];
+    $("dateTriggerLabel").textContent = selectedDate;
+    $("dateListbox").querySelectorAll(".date-option").forEach(el => {
+      el.setAttribute("aria-selected", el.dataset.date === selectedDate ? "true" : "false");
+    });
+    updateNavButtons();
+    renderDay();
+    renderMonth();
+  }
+
+  // Browser-side ZIP + GZIP + CSV parser
+  async function inflateBytes(bytes, format) {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  function parseCsvText(text, rowsMap) {
+    const lines = text.split(/\r?\n/);
+    if (!lines.length) return;
+    const header = lines[0].replace(/^\uFEFF/, "").split(",");
+    const colPairs = Object.entries(COLUMNS)
+      .map(([k, name]) => [k, header.indexOf(name)])
+      .filter(([, idx]) => idx >= 0);
+    if (!colPairs.length) return;
+
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i];
+      const match = line.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d)/);
+      if (!match) continue;
+      const parts = line.split(",");
+      const rec = {};
+      for (const [key, idx] of colPairs) {
+        const num = parts[idx] ? Number(parts[idx]) : NaN;
+        rec[key] = Number.isFinite(num) ? num : null;
+      }
+      rowsMap.set(match[1] + " " + match[2], rec);
+    }
+  }
+
+  async function parseBlob(name, bytes, rowsMap) {
+    if (/\.zip$/i.test(name)) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      let end = bytes.length - 22;
+      while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+      if (end < 0) throw new Error("damaged zip archive");
+      let p = view.getUint32(end + 16, true);
+      const count = view.getUint16(end + 10, true);
+      for (let n = 0; n < count; n++) {
+        const method = view.getUint16(p + 10, true);
+        const compSize = view.getUint32(p + 20, true);
+        const nameLen = view.getUint16(p + 28, true);
+        const extraLen = view.getUint16(p + 30, true);
+        const commentLen = view.getUint16(p + 32, true);
+        const localOffset = view.getUint32(p + 42, true);
+        const innerName = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen));
+        p += 46 + nameLen + extraLen + commentLen;
+        if (!WANTED.test(innerName)) continue;
+        const dataStart =
+          localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
+        const raw = bytes.subarray(dataStart, dataStart + compSize);
+        const unpacked = method === 8 ? await inflateBytes(raw, "deflate-raw") : raw;
+        await parseBlob(innerName, unpacked, rowsMap);
+      }
+    } else {
+      if (/\.gz$/i.test(name)) bytes = await inflateBytes(bytes, "gzip");
+      parseCsvText(new TextDecoder().decode(bytes), rowsMap);
+    }
+  }
+
+  async function collectFolderFiles(dirHandle, list) {
+    for await (const entry of dirHandle.values()) {
+      if (entry.kind === "directory") {
+        await collectFolderFiles(entry, list);
+      } else if (WANTED.test(entry.name)) {
+        list.push(await entry.getFile());
+      }
+    }
+    return list;
+  }
+
+  async function parseFileList(fileArray) {
+    const sorted = [...fileArray].sort((a, b) => a.lastModified - b.lastModified);
+    const merged = new Map();
+    const problems = [];
+
+    for (const file of sorted) {
+      const cacheKey = [file.name, file.size, file.lastModified].join("|");
+      try {
+        if (!fileCache.has(cacheKey)) {
+          const rows = new Map();
+          await parseBlob(file.name, new Uint8Array(await file.arrayBuffer()), rows);
+          fileCache.set(cacheKey, rows);
+        }
+        fileCache.get(cacheKey).forEach((val, key) => merged.set(key, val));
+      } catch (err) {
+        problems.push(`${file.name}: ${err.message}`);
+      }
+    }
+
+    const outDays = {};
+    const keys = [...merged.keys()].sort();
+    for (const stamp of keys) {
+      const [dt, tm] = stamp.split(" ");
+      if (!outDays[dt]) {
+        outDays[dt] = { time: [] };
+        for (const k of Object.keys(COLUMNS)) outDays[dt][k] = [];
+      }
+      outDays[dt].time.push(tm);
+      const rec = merged.get(stamp);
+      for (const k of Object.keys(COLUMNS)) outDays[dt][k].push(rec[k] ?? null);
+    }
+
+    return {
+      files: sorted.length,
+      records: keys.length,
+      problems,
+      days: outDays,
+    };
+  }
+
+  function applyDataset(newDays, metaInfo, isAuto) {
+    days = newDays || {};
+    sortedDates = Object.keys(days).sort();
+
+    const hasData = sortedDates.length > 0;
+    $("emptyState").classList.toggle("visible", !hasData);
+    $("dashboardContent").style.display = hasData ? "block" : "none";
+
+    if (metaInfo.station) {
+      $("stationLabel").textContent = `${metaInfo.station} (${metaInfo.timezone || "UTC+05:30"})`;
+    }
+    showWarning(metaInfo.problems && metaInfo.problems.length ? "Warnings: " + metaInfo.problems.join("; ") : "");
+
+    if (hasData) {
+      let target = selectedDate;
+      if (isAuto && $("chkCycle").checked && selectedDate && sortedDates.includes(selectedDate)) {
+        target = sortedDates[(sortedDates.indexOf(selectedDate) + 1) % sortedDates.length];
+        followLatest = false;
+      } else if (followLatest || !days[selectedDate]) {
+        target = sortedDates[sortedDates.length - 1];
+      }
+      selectedDate = target;
+      rebuildDateListbox();
+      selectDate(target, followLatest);
+      setBadge("live", "Auto-refresh 7m");
+      statusPrefix = `${metaInfo.sourceLabel} | ${sortedDates.length} days, ${metaInfo.records} readings | Updated ${new Date().toLocaleTimeString()}`;
+    } else {
+      selectedDate = null;
+      rebuildDateListbox();
+      setBadge("idle", "Waiting for data");
+      statusPrefix = `No valid Meteo-42A records found in ${metaInfo.sourceLabel}`;
+    }
+    updateCountdownText();
+  }
+
+  async function refreshData(isAuto) {
+    clearTimeout(refreshTimer);
+    $("btnRefresh").dataset.loading = "true";
+    $("btnRefresh").disabled = true;
+
+    try {
+      if (sourceMode === "folder" && folderHandle) {
+        const files = await collectFolderFiles(folderHandle, []);
+        const parsed = await parseFileList(files);
+        applyDataset(
+          parsed.days,
+          {
+            sourceLabel: `Folder "${folderHandle.name}" (${parsed.files} files)`,
+            records: parsed.records,
+            problems: parsed.problems,
+          },
+          isAuto
+        );
+        $("footerMode").textContent = `Source: Local folder (${folderHandle.name}) | Auto-refresh every 7 minutes`;
+      } else if (sourceMode === "feed") {
+        const resp = await fetch(`${JSON_FEED_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const json = await resp.json();
+        applyDataset(
+          json.days,
+          {
+            station: json.station,
+            timezone: json.timezone,
+            sourceLabel: `Auto feed (${json.source_files || 0} archive(s))`,
+            records: json.records_count || 0,
+            problems: json.problems || [],
+          },
+          isAuto
+        );
+        $("footerMode").textContent = "Source: data/radiation_data.json | Auto-refresh every 7 minutes";
+      }
+    } catch (err) {
+      if (sourceMode === "feed" && !sortedDates.length) {
+        setBadge("idle", "Select folder");
+        $("emptyState").classList.add("visible");
+        $("dashboardContent").style.display = "none";
+        statusPrefix = 'Auto feed unavailable (open via server or click "Choose data folder")';
+        updateCountdownText();
+      } else {
+        setBadge("error", "Refresh error");
+        showWarning(`Refresh failed (${err.message}). Click "Refresh now" or choose the data folder again.`);
+      }
+    } finally {
+      $("btnRefresh").dataset.loading = "false";
+      $("btnRefresh").disabled = false;
+      nextRefreshAt = Date.now() + REFRESH_MS;
+      refreshTimer = setTimeout(() => refreshData(true), REFRESH_MS);
+      updateCountdownText();
+    }
+  }
+
+  function updateCountdownText() {
+    if (!statusPrefix) return;
+    if (!nextRefreshAt) {
+      $("statusText").textContent = statusPrefix;
+      return;
+    }
+    const secs = Math.max(0, Math.round((nextRefreshAt - Date.now()) / 1000));
+    const mm = Math.floor(secs / 60);
+    const ss = String(secs % 60).padStart(2, "0");
+    $("statusText").textContent = `${statusPrefix} | Next refresh in ${mm}:${ss}`;
+  }
+
+  function exportCsv() {
+    if (!sortedDates.length) return;
+    const rows = [
+      [
+        "Date",
+        "Slots",
+        "Global_kWh_m2",
+        "Shadow_Pyranometer_kWh_m2",
+        "Shadowband_Pyranometer_kWh_m2",
+        "Direct_DNI_kWh_m2",
+        "Sunshine_CSD_Hours",
+        "Sunshine_WMO_Hours",
+      ].join(","),
+    ];
+    for (const dt of sortedDates) {
+      const d = days[dt];
+      rows.push(
+        [
+          dt,
+          d.time.length,
+          fmt(energyKwh(d.global), 3),
+          fmt(energyKwh(d.dif_shadow), 3),
+          fmt(energyKwh(d.dif_shadowband), 3),
+          fmt(energyKwh(d.direct), 3),
+          fmt(sunSensorHours(d), 2),
+          fmt(sunWmoHours(d), 2),
+        ].join(",")
+      );
+    }
+    const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `meteo42a_daily_summary_${selectedDate || "export"}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Event wiring
+  async function pickFolder() {
+    if (!window.showDirectoryPicker) {
+      showWarning("Folder picker requires Google Chrome or Microsoft Edge. Use Load ZIP / CSV or drag-and-drop instead.");
+      return;
+    }
+    try {
+      folderHandle = await window.showDirectoryPicker();
+      sourceMode = "folder";
+      followLatest = true;
+      selectedDate = null;
+      statusPrefix = `Reading folder "${folderHandle.name}"...`;
+      updateCountdownText();
+      refreshData(false);
+    } catch (err) {
+      if (err.name !== "AbortError") showWarning(err.message);
+    }
+  }
+
+  async function handleUploadedFiles(fileList) {
+    const files = Array.from(fileList || []).filter(f => WANTED.test(f.name));
+    if (!files.length) {
+      showWarning("Please select .zip, .csv.gz, or .csv files.");
+      return;
+    }
+    sourceMode = "upload";
+    folderHandle = null;
+    followLatest = true;
+    selectedDate = null;
+    const parsed = await parseFileList(files);
+    applyDataset(
+      parsed.days,
+      {
+        sourceLabel: `Loaded ${parsed.files} file(s)`,
+        records: parsed.records,
+        problems: parsed.problems,
+      },
+      false
+    );
+    $("footerMode").textContent = "Source: Uploaded files | Use Choose data folder or update_data.py for live 7-minute refresh";
+  }
+
+  $("btnPickFolder").addEventListener("click", pickFolder);
+  $("btnEmptyPick").addEventListener("click", pickFolder);
+  $("btnRefresh").addEventListener("click", () => refreshData(false));
+  $("btnExport").addEventListener("click", exportCsv);
+  $("fileUpload").addEventListener("change", e => handleUploadedFiles(e.target.files));
+
+  $("btnPrev").addEventListener("click", () => {
+    const idx = sortedDates.indexOf(selectedDate);
+    if (idx > 0) selectDate(sortedDates[idx - 1], false);
+  });
+  $("btnNext").addEventListener("click", () => {
+    const idx = sortedDates.indexOf(selectedDate);
+    if (idx >= 0 && idx < sortedDates.length - 1) selectDate(sortedDates[idx + 1], false);
+  });
+  $("btnLatest").addEventListener("click", () => {
+    if (sortedDates.length) selectDate(sortedDates[sortedDates.length - 1], true);
+  });
+
+  // Custom listbox interactions + full keyboard parity
+  $("dateTrigger").addEventListener("click", () => (listboxOpen ? closeListbox(false) : openListbox()));
+  $("dateTrigger").addEventListener("keydown", e => {
+    if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      openListbox();
+    }
+  });
+  $("dateListbox").addEventListener("click", e => {
+    const opt = e.target.closest(".date-option");
+    if (opt) {
+      selectDate(opt.dataset.date, false);
+      closeListbox(true);
+    }
+  });
+  $("dateListbox").addEventListener("keydown", e => {
+    if (!sortedDates.length) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      activeOptionIdx = Math.min(sortedDates.length - 1, activeOptionIdx + 1);
+      highlightOption(activeOptionIdx);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      activeOptionIdx = Math.max(0, activeOptionIdx - 1);
+      highlightOption(activeOptionIdx);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      activeOptionIdx = 0;
+      highlightOption(activeOptionIdx);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      activeOptionIdx = sortedDates.length - 1;
+      highlightOption(activeOptionIdx);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (sortedDates[activeOptionIdx]) selectDate(sortedDates[activeOptionIdx], false);
+      closeListbox(true);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeListbox(true);
+    }
+  });
+
+  document.addEventListener("click", e => {
+    if (listboxOpen && !$("datePicker").contains(e.target)) closeListbox(false);
+  });
+
+  $("totalsTable").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-date]");
+    if (tr) selectDate(tr.dataset.date, false);
+  });
+
+  // Theme toggle
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    $("themeLabel").textContent = theme === "dark" ? "Light" : "Dark";
+    try { localStorage.setItem("meteo42a_theme", theme); } catch (_) {}
+    if (selectedDate) {
+      renderDay();
+      renderMonth();
+    }
+  }
+  $("btnTheme").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    setTheme(next);
+  });
+  try {
+    const saved = localStorage.getItem("meteo42a_theme");
+    if (saved === "dark" || saved === "light") setTheme(saved);
+  } catch (_) {}
+
+  // Drag-and-drop support
+  let dragDepth = 0;
+  window.addEventListener("dragenter", e => {
+    e.preventDefault();
+    dragDepth++;
+    $("dropOverlay").classList.add("visible");
+  });
+  window.addEventListener("dragover", e => e.preventDefault());
+  window.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) $("dropOverlay").classList.remove("visible");
+  });
+  window.addEventListener("drop", e => {
+    e.preventDefault();
+    dragDepth = 0;
+    $("dropOverlay").classList.remove("visible");
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      handleUploadedFiles(e.dataTransfer.files);
+    }
+  });
+
+  // Catch up when browser tab returns from background
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && nextRefreshAt && Date.now() >= nextRefreshAt) {
+      refreshData(true);
+    }
+  });
+
+  setInterval(updateCountdownText, 1000);
+  refreshData(false);
+})();
+</script>
+</body>
+</html>
