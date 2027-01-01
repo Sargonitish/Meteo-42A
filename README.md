@@ -40,9 +40,10 @@ Open `index.html` (or `radiation_dashboard.html`) in Google Chrome or Microsoft 
 
 ## Repository Layout
 
-- `index.html`: Primary responsive Meteo-42A dashboard with light/dark theme, accessible date picker, CSV export, and 7-minute auto-refresh
+- `live.html`: Dedicated full-screen Meteo-42A live telemetry dashboard (7-minute auto-refresh, local folder watcher, ZIP/CSV upload, accessible date picker, CSV export, light/dark mode)
+- `index.html`: Dark-Tech Observatory scroll-crafted overview with layered hero, Solar Noon Scrubber, and direct launch to `live.html`
 - `update_data.py`: Python script that prepares `data/radiation_data.json` every 7 minutes
 - `data/radiation_data.json`: Prepared December 2026 dataset (31 days, 4,410 ten-minute records)
-- `assets/chart.min.js`: Bundled Chart.js 4.4.1 for offline rendering
+- `assets/`: Offline Chart.js 4.4.1, unmodified ScrollCraft engine, and WebP observatory hero plates
 - `radiation_dashboard.html`: Original single-file offline dashboard
 - `Radiation_data_DEC_2026.zip`: Raw December 2026 Meteo-42A archive
