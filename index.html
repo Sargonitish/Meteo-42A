@@ -696,14 +696,14 @@
       <div class="hero-scrim-text" aria-hidden="true"></div>
 
       <div class="hero-copy">
-        <p class="hero-meta" id="heroStationMeta">Meteo-42A (G261055) | UTC+05:30 | 7-Minute Refresh</p>
+        <p class="hero-meta" id="heroStationMeta">Meteo-42A Solar Telemetry | Local Upload Only | Custom Refresh</p>
         <h1 class="hero-title">Solar Radiation Observatory</h1>
         <p class="hero-lede">
-          Continuous 10-minute shortwave irradiance telemetry across Global, Shadow Pyranometer, Shadowband Pyranometer, Direct Normal, and Sunshine Duration channels.
+          Analyze 10-minute shortwave irradiance telemetry across Global, Shadow Pyranometer, Shadowband Pyranometer, Direct Normal, and Sunshine Duration channels. Upload your own files to view readings.
         </p>
         <div class="hero-actions">
-          <a href="live.html" class="btn btn-primary">Open Live Dashboard</a>
-          <a href="#solar-scrubber" class="btn" style="background:rgba(20,22,26,0.78);color:#f3f2ee;border-color:#393f4d">Inspect Peak Day</a>
+          <a href="live.html" class="btn btn-primary">Upload Data &amp; Open Live Dashboard</a>
+          <a href="#solar-scrubber" class="btn" style="background:rgba(20,22,26,0.78);color:#f3f2ee;border-color:#393f4d">Explore Channels</a>
         </div>
       </div>
 
@@ -717,27 +717,27 @@
     <div class="chapter-wrap">
       <div class="context-grid">
         <div>
-          <h2 class="chapter-heading">Thirty-one days of uninterrupted sky measurement.</h2>
+          <h2 class="chapter-heading">Private, browser-local radiation analysis.</h2>
           <p class="chapter-body">
-            Every ten minutes, the Meteo-42A datalogger samples total horizontal irradiance, isolates diffuse sky light through two independent shading geometries, tracks the direct solar beam, and integrates sunshine duration.
+            No station data is preloaded on this website. Upload your Meteo-42A .zip, .csv.gz, or .csv files in the Live Dashboard to inspect Global, Shadow Pyranometer, Shadowband Pyranometer, Direct Normal, and Sunshine Duration readings with a customizable refresh timer.
           </p>
         </div>
         <div class="stat-strip" aria-label="Dataset summary statistics">
           <div class="stat-item">
-            <span class="stat-num" id="statDays">31</span>
+            <span class="stat-num" id="statDays">--</span>
             <span class="stat-label">Logged days</span>
           </div>
           <div class="stat-item">
-            <span class="stat-num" id="statRecords">4,410</span>
+            <span class="stat-num" id="statRecords">--</span>
             <span class="stat-label">10-min intervals</span>
           </div>
           <div class="stat-item">
-            <span class="stat-num" id="statGlobalSum">117.1</span>
+            <span class="stat-num" id="statGlobalSum">--</span>
             <span class="stat-label">Monthly Global (kWh/m^2)</span>
           </div>
           <div class="stat-item">
-            <span class="stat-num">7 min</span>
-            <span class="stat-label">Auto-refresh cadence</span>
+            <span class="stat-num">Custom</span>
+            <span class="stat-label">Refresh interval</span>
           </div>
         </div>
       </div>
@@ -751,11 +751,11 @@
         <div>
           <h2 class="chapter-heading">Two ways to measure diffuse sky.</h2>
           <p class="chapter-body" style="margin-top:8px">
-            Scrub across December 7, 2026 (peak clear-sky day, 4.68 kWh/m^2) to watch Global, Shadow Pyranometer (Tracker), Shadowband Pyranometer (Ring), and Direct Normal respond together.
+            Compare Shadow Pyranometer (Tracker) and Shadowband Pyranometer (Ring) alongside Global and Direct Normal irradiance. Upload your station files in <a href="live.html" style="color:var(--sc-accent)">live.html</a> to populate readings.
           </p>
         </div>
         <div class="peak-clock">
-          <span id="scrubDateLabel">2026-12-07</span>
+          <span id="scrubDateLabel">No data loaded</span>
           <strong id="scrubTimeLabel">12:00</strong>
         </div>
       </div>
@@ -917,7 +917,6 @@
   }
 
   function renderScrubSlot(slotIdx) {
-    if (!peakSeries) return;
     const clamped = Math.max(SCRUB_START_IDX, Math.min(SCRUB_END_IDX, slotIdx));
     if (clamped === lastScrubSlot) return;
     lastScrubSlot = clamped;
@@ -935,35 +934,13 @@
     $("sunHalo").setAttribute("cy", sy.toFixed(1));
     $("solarBeam").setAttribute("x1", sx.toFixed(1));
     $("solarBeam").setAttribute("y1", sy.toFixed(1));
-
-    const g = peakSeries.global[clamped];
-    const dir = peakSeries.direct[clamped];
-    const sh = peakSeries.shadow[clamped];
-    const sb = peakSeries.shadowband[clamped];
-
-    $("scrubGlobal").textContent = fmt(g, 1);
-    $("scrubDirect").textContent = fmt(dir, 1);
-    $("scrubShadow").textContent = fmt(sh, 1);
-    $("scrubShadowband").textContent = fmt(sb, 1);
-
-    $("barGlobal").style.width = `${Math.min(100, Math.max(0, ((g || 0) / peakSeries.maxG) * 100)).toFixed(1)}%`;
-    $("barDirect").style.width = `${Math.min(100, Math.max(0, ((dir || 0) / peakSeries.maxD) * 100)).toFixed(1)}%`;
-    $("barShadow").style.width = `${Math.min(100, Math.max(0, ((sh || 0) / peakSeries.maxDif) * 100)).toFixed(1)}%`;
-    $("barShadowband").style.width = `${Math.min(100, Math.max(0, ((sb || 0) / peakSeries.maxDif) * 100)).toFixed(1)}%`;
-
-    if (sh !== null && sb !== null) {
-      const diff = sh - sb;
-      $("scrubDelta").textContent = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)} W/m^2`;
-    } else {
-      $("scrubDelta").textContent = "-- W/m^2";
-    }
   }
 
   function startScrubSync() {
     const peakEl = $("solar-scrubber");
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     function tickScrub() {
-      if (peakSeries && !manualScrubOverride) {
+      if (!manualScrubOverride) {
         const rawP = parseFloat(getComputedStyle(peakEl).getPropertyValue("--sc-p"));
         if (Number.isFinite(rawP)) {
           const p = Math.max(0, Math.min(1, rawP));
@@ -973,51 +950,6 @@
       requestAnimationFrame(tickScrub);
     }
     requestAnimationFrame(tickScrub);
-  }
-
-  async function loadSummaryData() {
-    try {
-      const resp = await fetch(`${JSON_FEED_URL}?t=${Date.now()}`, { cache: "no-store" });
-      if (!resp.ok) return;
-      const json = await resp.json();
-      const days = json.days || {};
-      const dates = Object.keys(days).sort();
-      if (!dates.length) return;
-
-      if (json.station) {
-        $("heroStationMeta").textContent = `${json.station} | ${json.timezone || "UTC+05:30"} | 7-Minute Refresh`;
-      }
-
-      let totalRecords = 0, sumGlobal = 0, sumCsd = 0, sumWmo = 0;
-      for (const dt of dates) {
-        const d = days[dt];
-        totalRecords += d.time.length;
-        sumGlobal += energyKwh(d.global) || 0;
-        sumCsd += sunSensorHours(d) || 0;
-        sumWmo += sunWmoHours(d) || 0;
-      }
-
-      $("statDays").textContent = String(dates.length);
-      $("statRecords").textContent = totalRecords.toLocaleString();
-      $("statGlobalSum").textContent = sumGlobal.toFixed(1);
-      $("avgSunCsd").textContent = (sumCsd / dates.length).toFixed(2);
-      $("avgSunWmo").textContent = (sumWmo / dates.length).toFixed(2);
-
-      const bestDate = days["2026-12-07"] ? "2026-12-07" : dates[dates.length - 1];
-      const d = days[bestDate];
-      peakSeries = {
-        date: bestDate,
-        global: onAxis(d, "global"),
-        shadow: onAxis(d, "dif_shadow"),
-        shadowband: onAxis(d, "dif_shadowband"),
-        direct: onAxis(d, "direct"),
-        maxG: Math.max(900, peakVal(d.global) || 900),
-        maxD: Math.max(850, peakVal(d.direct) || 850),
-        maxDif: Math.max(500, peakVal(d.dif_shadow) || 500, peakVal(d.dif_shadowband) || 500),
-      };
-      $("scrubDateLabel").textContent = bestDate;
-      renderScrubSlot(Math.floor((SCRUB_START_IDX + SCRUB_END_IDX) / 2));
-    } catch (_) {}
   }
 
   $("manualScrub").addEventListener("input", e => {
@@ -1050,8 +982,8 @@
     mountScrollCraft();
   }
 
+  renderScrubSlot(Math.floor((SCRUB_START_IDX + SCRUB_END_IDX) / 2));
   startScrubSync();
-  loadSummaryData();
 })();
 </script>
 </body>

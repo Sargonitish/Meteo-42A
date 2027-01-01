@@ -92,7 +92,6 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Top navigation bar */
   .obs-nav {
     position: sticky;
     top: 0;
@@ -156,7 +155,6 @@
     box-shadow: var(--focus-ring);
   }
 
-  /* Main live dashboard container */
   .live-surface {
     max-width: 1360px;
     margin: 0 auto;
@@ -217,7 +215,7 @@
   }
 
   .live-change-strip {
-    display: flex;
+    display: none;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
@@ -230,6 +228,8 @@
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
   }
+
+  .live-change-strip.visible { display: flex; }
 
   .live-change-strip[data-changed="true"] {
     border-color: var(--sc-ok-border);
@@ -291,6 +291,14 @@
     margin-bottom: var(--space-4);
   }
 
+  .toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
   .toolbar-group {
     display: flex;
     flex-wrap: wrap;
@@ -336,22 +344,35 @@
     border-color: var(--sc-accent-hover);
   }
 
-  .btn-icon { width: 38px; padding: 0; }
-
-  /* Custom accessible date picker (no native select) */
-  .date-picker {
-    position: relative;
-    min-width: 158px;
+  .btn-destructive {
+    background: var(--sc-danger-soft);
+    border-color: var(--sc-danger-border);
+    color: var(--sc-danger);
   }
 
-  .date-trigger {
+  .btn-destructive:hover:not(:disabled) {
+    background: var(--sc-danger-border);
+    color: var(--sc-ink);
+  }
+
+  .btn-icon { width: 38px; padding: 0; }
+
+  /* Accessible custom combobox/listbox (replaces native select) */
+  .combo {
+    position: relative;
+  }
+
+  .combo-date { min-width: 158px; }
+  .combo-refresh { min-width: 132px; }
+
+  .combo-trigger {
     width: 100%;
     justify-content: space-between;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 
-  .date-listbox {
+  .combo-listbox {
     position: absolute;
     top: calc(100% + 4px);
     left: 0;
@@ -369,9 +390,9 @@
     display: none;
   }
 
-  .date-listbox.open { display: block; }
+  .combo-listbox.open { display: block; }
 
-  .date-option {
+  .combo-option {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -385,15 +406,53 @@
     color: var(--sc-ink);
   }
 
-  .date-option:hover,
-  .date-option.active {
+  .combo-option:hover,
+  .combo-option.active {
     background: var(--sc-surface-raised);
   }
 
-  .date-option[aria-selected="true"] {
+  .combo-option[aria-selected="true"] {
     background: var(--sc-accent-soft);
     color: var(--sc-accent);
     font-weight: 600;
+  }
+
+  .refresh-control {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .control-label {
+    font-size: 0.8125rem;
+    color: var(--sc-ink-soft);
+    font-weight: 500;
+  }
+
+  .custom-min-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .num-input {
+    width: 68px;
+    min-height: 38px;
+    padding: 0 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--sc-border-strong);
+    background: var(--sc-canvas);
+    color: var(--sc-ink);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .num-input:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    border-color: var(--sc-accent);
   }
 
   .check-label {
@@ -413,6 +472,42 @@
     height: 16px;
     accent-color: var(--sc-accent);
     cursor: pointer;
+  }
+
+  /* Empty state owns viewport until user uploads data */
+  .empty-state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 52vh;
+    padding: 56px var(--space-4);
+    background: var(--sc-surface);
+    border: 1px dashed var(--sc-border-strong);
+    border-radius: var(--radius-lg);
+    margin: var(--space-4) 0;
+  }
+
+  .empty-state.visible { display: flex; }
+
+  .empty-state h2 {
+    margin: 16px 0 8px;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  .empty-state p {
+    color: var(--sc-ink-soft);
+    max-width: 52ch;
+    margin: 0 0 24px;
+  }
+
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
   }
 
   /* KPI strip */
@@ -528,27 +623,6 @@
     height: 290px;
   }
 
-  .empty-state {
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 48px var(--space-4);
-    background: var(--sc-surface);
-    border: 1px dashed var(--sc-border-strong);
-    border-radius: var(--radius-lg);
-    margin: var(--space-4) 0;
-  }
-
-  .empty-state.visible { display: flex; }
-
-  .empty-state p {
-    color: var(--sc-ink-soft);
-    max-width: 52ch;
-    margin: 8px 0 16px;
-  }
-
   /* Table */
   details.card summary {
     cursor: pointer;
@@ -648,7 +722,6 @@
     .obs-nav { padding: var(--space-3) var(--space-5); }
     .live-surface { padding: var(--space-5) var(--space-5) var(--space-6); }
     .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .toolbar { flex-direction: row; align-items: center; justify-content: space-between; }
     .live-header { flex-direction: row; align-items: flex-end; justify-content: space-between; }
   }
 
@@ -665,7 +738,7 @@
 </head>
 <body>
 <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
-  <div class="drop-box">Drop Meteo-42A .zip, .csv.gz, or .csv files to load</div>
+  <div class="drop-box">Drop Meteo-42A .zip, .csv.gz, or .csv files to load readings</div>
 </div>
 
 <header class="obs-nav">
@@ -687,8 +760,8 @@
     <div>
       <h1>Live Telemetry Dashboard</h1>
       <div class="status-line">
-        <span class="status-pill" id="liveBadge" data-state="idle">Connecting</span>
-        <span id="statusText">Loading latest radiation data...</span>
+        <span class="status-pill" id="liveBadge" data-state="idle">No data loaded</span>
+        <span id="statusText">Upload .zip, .csv.gz, or .csv files or choose a local data folder to view readings.</span>
       </div>
     </div>
     <div class="toolbar-group">
@@ -700,15 +773,16 @@
         </svg>
         <span>Export CSV</span>
       </button>
+      <button type="button" class="btn btn-destructive" id="btnClear" disabled>Clear data</button>
     </div>
   </div>
 
   <div class="live-change-strip" id="changeStrip" data-changed="false" aria-live="polite">
     <div class="change-group">
       <span><span class="change-key">Latest reading:</span><span class="change-val" id="latestReading">--</span></span>
-      <span><span class="change-key">Mode:</span><span class="change-val" id="connMode">Auto Feed (7m)</span></span>
+      <span><span class="change-key">Mode:</span><span class="change-val" id="connMode">Waiting for upload</span></span>
     </div>
-    <div class="change-delta" id="changeDeltaText">Waiting for first load...</div>
+    <div class="change-delta" id="changeDeltaText">No readings loaded</div>
   </div>
 
   <div class="banner" id="warnBanner" role="alert">
@@ -720,81 +794,130 @@
     <span id="warnText"></span>
   </div>
 
-  <div class="toolbar" role="region" aria-label="Data source and date controls">
-    <div class="toolbar-group">
-      <button type="button" class="btn btn-primary" id="btnPickFolder">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
-        </svg>
-        <span>Choose data folder</span>
-      </button>
-      <label class="btn" for="fileUpload">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="17 8 12 3 7 8"></polyline>
-          <line x1="12" y1="3" x2="12" y2="15"></line>
-        </svg>
-        <span>Load ZIP / CSV</span>
-        <input type="file" id="fileUpload" class="sr-only" multiple accept=".zip,.gz,.csv">
-      </label>
-      <button type="button" class="btn" id="btnRefresh">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-          <path d="M3 3v5h5"></path>
-          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
-          <path d="M16 16h5v5"></path>
-        </svg>
-        <span>Refresh now</span>
-      </button>
-    </div>
-
-    <div class="toolbar-group">
-      <button type="button" class="btn btn-icon" id="btnPrev" aria-label="Previous day" disabled>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-      </button>
-
-      <div class="date-picker" id="datePicker">
-        <button
-          type="button"
-          class="btn date-trigger"
-          id="dateTrigger"
-          role="combobox"
-          aria-haspopup="listbox"
-          aria-expanded="false"
-          aria-controls="dateListbox"
-          aria-label="Select date"
-          disabled
-        >
-          <span id="dateTriggerLabel">No dates</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9"></polyline>
+  <div class="toolbar" role="region" aria-label="Data source, refresh interval, and date controls">
+    <div class="toolbar-row">
+      <div class="toolbar-group">
+        <button type="button" class="btn btn-primary" id="btnPickFolder">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path>
           </svg>
+          <span>Choose data folder</span>
         </button>
-        <ul class="date-listbox" id="dateListbox" role="listbox" tabindex="-1" aria-label="Available dates"></ul>
+        <label class="btn" for="fileUpload">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Load ZIP / CSV</span>
+          <input type="file" id="fileUpload" class="sr-only" multiple accept=".zip,.gz,.csv">
+        </label>
+        <button type="button" class="btn" id="btnRefresh" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span>Refresh now</span>
+        </button>
       </div>
 
-      <button type="button" class="btn btn-icon" id="btnNext" aria-label="Next day" disabled>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
-      <button type="button" class="btn" id="btnLatest" disabled>Latest day</button>
+      <div class="refresh-control" aria-label="Auto-refresh interval settings">
+        <span class="control-label">Refresh every</span>
+        <div class="combo combo-refresh" id="refreshPicker">
+          <button
+            type="button"
+            class="btn combo-trigger"
+            id="refreshTrigger"
+            role="combobox"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="refreshListbox"
+            aria-label="Choose refresh interval"
+          >
+            <span id="refreshTriggerLabel">7 min</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <ul class="combo-listbox" id="refreshListbox" role="listbox" tabindex="-1" aria-label="Refresh interval presets">
+            <li class="combo-option" role="option" data-minutes="1" aria-selected="false"><span>1 min</span><span style="font-size:11px;color:var(--sc-ink-muted)">Fast</span></li>
+            <li class="combo-option" role="option" data-minutes="3" aria-selected="false"><span>3 min</span><span style="font-size:11px;color:var(--sc-ink-muted)">Frequent</span></li>
+            <li class="combo-option" role="option" data-minutes="5" aria-selected="false"><span>5 min</span><span style="font-size:11px;color:var(--sc-ink-muted)">Standard</span></li>
+            <li class="combo-option" role="option" data-minutes="7" aria-selected="true"><span>7 min</span><span style="font-size:11px;color:var(--sc-ink-muted)">Default</span></li>
+            <li class="combo-option" role="option" data-minutes="10" aria-selected="false"><span>10 min</span><span style="font-size:11px;color:var(--sc-ink-muted)">1 slot</span></li>
+            <li class="combo-option" role="option" data-minutes="15" aria-selected="false"><span>15 min</span><span style="font-size:11px;color:var(--sc-ink-muted)">Relaxed</span></li>
+            <li class="combo-option" role="option" data-minutes="30" aria-selected="false"><span>30 min</span><span style="font-size:11px;color:var(--sc-ink-muted)">Low power</span></li>
+            <li class="combo-option" role="option" data-minutes="0" aria-selected="false"><span>Off</span><span style="font-size:11px;color:var(--sc-ink-muted)">Manual</span></li>
+          </ul>
+        </div>
+        <div class="custom-min-wrap">
+          <label for="customRefreshMin" class="sr-only">Custom refresh minutes</label>
+          <input type="number" id="customRefreshMin" class="num-input" min="1" max="120" step="1" value="7" aria-label="Custom refresh minutes (1 to 120)">
+          <button type="button" class="btn" id="btnApplyRefresh">Set min</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar-row" id="dateToolbarRow" style="display:none">
+      <div class="toolbar-group">
+        <button type="button" class="btn btn-icon" id="btnPrev" aria-label="Previous day" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+
+        <div class="combo combo-date" id="datePicker">
+          <button
+            type="button"
+            class="btn combo-trigger"
+            id="dateTrigger"
+            role="combobox"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="dateListbox"
+            aria-label="Select date"
+            disabled
+          >
+            <span id="dateTriggerLabel">No dates</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <ul class="combo-listbox" id="dateListbox" role="listbox" tabindex="-1" aria-label="Available dates"></ul>
+        </div>
+
+        <button type="button" class="btn btn-icon" id="btnNext" aria-label="Next day" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <button type="button" class="btn" id="btnLatest" disabled>Latest day</button>
+      </div>
+
       <label class="check-label">
         <input type="checkbox" id="chkCycle">
-        <span>Cycle day every 7m</span>
+        <span id="cycleLabelText">Cycle day every 7m</span>
       </label>
     </div>
   </div>
 
-  <div class="empty-state" id="emptyState" aria-live="polite">
-    <h2>No radiation dataset loaded yet</h2>
-    <p>Choose your local Meteo-42A data folder (auto-refreshes every 7 minutes), drop a .zip or .csv.gz file here, or run <code>python update_data.py</code> with a local server.</p>
-    <button type="button" class="btn btn-primary" id="btnEmptyPick">Choose data folder</button>
-  </div>
+  <section class="empty-state visible" id="emptyState" aria-live="polite">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" style="color:var(--sc-accent)">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+      <polyline points="17 8 12 3 7 8"></polyline>
+      <line x1="12" y1="3" x2="12" y2="15"></line>
+    </svg>
+    <h2>Upload Meteo-42A data to view readings</h2>
+    <p>No station data is preloaded. Choose a local folder for automatic live refresh, upload .zip / .csv.gz / .csv files, or drag and drop files anywhere on this page. All parsing runs locally in your browser.</p>
+    <div class="empty-actions">
+      <button type="button" class="btn btn-primary" id="btnEmptyPick">Choose data folder</button>
+      <label class="btn" for="fileUpload">Load ZIP / CSV</label>
+    </div>
+  </section>
 
-  <div id="dashboardContent">
+  <div id="dashboardContent" style="display:none">
     <section class="kpi-grid" id="kpiGrid" aria-label="Selected day summary metrics"></section>
 
     <div class="section-kicker">Intraday Irradiance (10-minute intervals)</div>
@@ -863,8 +986,8 @@
   </div>
 
   <footer class="footer">
-    <span>Meteo-42A Live Telemetry Surface</span>
-    <span id="footerMode">Auto-refresh interval: 7 minutes</span>
+    <span>Meteo-42A Live Telemetry Surface (Local Browser Processing)</span>
+    <span id="footerMode">Refresh interval: 7 minutes | No data loaded</span>
   </footer>
 </main>
 
@@ -872,8 +995,6 @@
 (() => {
   "use strict";
 
-  const REFRESH_MS = 7 * 60 * 1000;
-  const JSON_FEED_URL = "data/radiation_data.json";
   const SLOTS = Array.from({ length: 144 }, (_, i) =>
     String(Math.floor(i / 6)).padStart(2, "0") + ":" + String((i % 6) * 10).padStart(2, "0")
   );
@@ -892,21 +1013,22 @@
   const charts = {};
   const fileCache = new Map();
 
-  let sourceMode = "feed";
+  let sourceMode = "none"; // "none" | "folder" | "upload"
   let folderHandle = null;
   let days = {};
   let sortedDates = [];
   let selectedDate = null;
   let followLatest = true;
+  let refreshMinutes = 7;
   let nextRefreshAt = 0;
   let refreshTimer = null;
   let statusPrefix = "";
-  let listboxOpen = false;
-  let activeOptionIdx = -1;
+  let dateListOpen = false;
+  let dateActiveIdx = -1;
+  let refreshListOpen = false;
+  let refreshActiveIdx = 3;
   let prevRecordCount = null;
   let prevLatestStamp = null;
-  let liveServerConnected = false;
-  let eventSource = null;
 
   const valid = arr => (arr || []).filter(v => v !== null && Number.isFinite(v));
   const energyKwh = arr => {
@@ -960,6 +1082,64 @@
     return out;
   }
 
+  // =========================================================================
+  // CONFIGURABLE REFRESH INTERVAL
+  // =========================================================================
+  function scheduleNextRefresh() {
+    clearTimeout(refreshTimer);
+    if (sourceMode !== "folder" || !folderHandle || refreshMinutes <= 0) {
+      nextRefreshAt = 0;
+      updateCountdownText();
+      return;
+    }
+    const ms = refreshMinutes * 60 * 1000;
+    nextRefreshAt = Date.now() + ms;
+    refreshTimer = setTimeout(() => refreshFolder(true), ms);
+    updateCountdownText();
+  }
+
+  function setRefreshInterval(mins, persist) {
+    const clamped = mins === 0 ? 0 : Math.max(1, Math.min(120, Math.round(mins)));
+    refreshMinutes = clamped;
+    $("refreshTriggerLabel").textContent = clamped === 0 ? "Off" : `${clamped} min`;
+    if (clamped > 0) $("customRefreshMin").value = String(clamped);
+    $("cycleLabelText").textContent = clamped === 0 ? "Cycle day on refresh" : `Cycle day every ${clamped}m`;
+
+    $("refreshListbox").querySelectorAll(".combo-option").forEach(el => {
+      el.setAttribute("aria-selected", Number(el.dataset.minutes) === clamped ? "true" : "false");
+    });
+
+    if (persist) {
+      try { localStorage.setItem("meteo42a_refresh_min", String(clamped)); } catch (_) {}
+    }
+
+    if (sourceMode === "folder" && folderHandle) {
+      setBadge("live", clamped === 0 ? "Folder (Manual)" : `Auto-refresh ${clamped}m`);
+      $("connMode").textContent = clamped === 0 ? "Local Folder (Manual)" : `Local Folder (${clamped}m)`;
+      $("footerMode").textContent = `Source: Local folder (${folderHandle.name}) | Refresh: ${clamped === 0 ? "Manual" : clamped + " min"}`;
+      scheduleNextRefresh();
+    } else if (sourceMode === "upload") {
+      $("footerMode").textContent = `Source: Uploaded files | Refresh setting: ${clamped === 0 ? "Off" : clamped + " min"} (choose a folder for auto-refresh)`;
+    } else {
+      $("footerMode").textContent = `Refresh interval: ${clamped === 0 ? "Off" : clamped + " min"} | No data loaded`;
+    }
+  }
+
+  function updateCountdownText() {
+    if (!statusPrefix) return;
+    if (!nextRefreshAt || refreshMinutes <= 0) {
+      $("statusText").textContent = statusPrefix;
+      return;
+    }
+    const secs = Math.max(0, Math.round((nextRefreshAt - Date.now()) / 1000));
+    const mm = Math.floor(secs / 60);
+    const ss = String(secs % 60).padStart(2, "0");
+    $("statusText").textContent = `${statusPrefix} | Next refresh in ${mm}:${ss}`;
+  }
+
+  // =========================================================================
+  // CHARTS & RENDERING
+  // =========================================================================
   function drawChart(canvasId, type, labels, seriesList, yLabel) {
     const textSecondary = cssVar("--sc-ink-soft");
     const gridColor = cssVar("--grid-line");
@@ -1170,7 +1350,7 @@
     listbox.innerHTML = sortedDates
       .map(
         (dt, idx) =>
-          `<li class="date-option" role="option" id="date-opt-${idx}" data-date="${dt}" aria-selected="${dt === selectedDate ? "true" : "false"}">` +
+          `<li class="combo-option" role="option" id="date-opt-${idx}" data-date="${dt}" aria-selected="${dt === selectedDate ? "true" : "false"}">` +
           `<span>${dt}</span>` +
           `<span style="font-size:11px;color:var(--sc-ink-muted)">${days[dt].time.length}/144</span>` +
           `</li>`
@@ -1178,9 +1358,11 @@
       .join("");
 
     const hasDates = sortedDates.length > 0;
+    $("dateToolbarRow").style.display = hasDates ? "flex" : "none";
     $("dateTrigger").disabled = !hasDates;
     $("btnLatest").disabled = !hasDates;
     $("btnExport").disabled = !hasDates;
+    $("btnClear").disabled = !hasDates;
     $("dateTriggerLabel").textContent = selectedDate || "No dates";
     updateNavButtons();
   }
@@ -1191,35 +1373,12 @@
     $("btnNext").disabled = idx < 0 || idx >= sortedDates.length - 1;
   }
 
-  function openListbox() {
-    if (!sortedDates.length) return;
-    listboxOpen = true;
-    $("dateListbox").classList.add("open");
-    $("dateTrigger").setAttribute("aria-expanded", "true");
-    activeOptionIdx = Math.max(0, sortedDates.indexOf(selectedDate));
-    highlightOption(activeOptionIdx);
-    $("dateListbox").focus();
-  }
-
-  function closeListbox(returnFocus) {
-    listboxOpen = false;
-    $("dateListbox").classList.remove("open");
-    $("dateTrigger").setAttribute("aria-expanded", "false");
-    if (returnFocus) $("dateTrigger").focus();
-  }
-
-  function highlightOption(idx) {
-    const opts = $("dateListbox").querySelectorAll(".date-option");
-    opts.forEach((el, i) => el.classList.toggle("active", i === idx));
-    if (opts[idx]) opts[idx].scrollIntoView({ block: "nearest" });
-  }
-
   function selectDate(dateStr, keepFollowing) {
     if (!days[dateStr]) return;
     selectedDate = dateStr;
     followLatest = keepFollowing ?? dateStr === sortedDates[sortedDates.length - 1];
     $("dateTriggerLabel").textContent = selectedDate;
-    $("dateListbox").querySelectorAll(".date-option").forEach(el => {
+    $("dateListbox").querySelectorAll(".combo-option").forEach(el => {
       el.setAttribute("aria-selected", el.dataset.date === selectedDate ? "true" : "false");
     });
     updateNavButtons();
@@ -1227,6 +1386,9 @@
     renderMonth();
   }
 
+  // =========================================================================
+  // PARSING (100% LOCAL IN BROWSER)
+  // =========================================================================
   async function inflateBytes(bytes, format) {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
     return new Uint8Array(await new Response(stream).arrayBuffer());
@@ -1334,6 +1496,8 @@
     const hasData = sortedDates.length > 0;
     $("emptyState").classList.toggle("visible", !hasData);
     $("dashboardContent").style.display = hasData ? "block" : "none";
+    $("changeStrip").classList.toggle("visible", hasData);
+    $("btnRefresh").disabled = sourceMode !== "folder";
 
     showWarning(metaInfo.problems && metaInfo.problems.length ? "Warnings: " + metaInfo.problems.join("; ") : "");
 
@@ -1348,12 +1512,22 @@
       selectedDate = target;
       rebuildDateListbox();
       selectDate(target, followLatest);
-      setBadge("live", liveServerConnected ? "Live Server (SSE + 7m)" : "Auto-refresh 7m");
+
+      const badgeLabel =
+        sourceMode === "folder"
+          ? (refreshMinutes === 0 ? "Folder (Manual)" : `Auto-refresh ${refreshMinutes}m`)
+          : "Uploaded data";
+      setBadge("live", badgeLabel);
+      $("connMode").textContent =
+        sourceMode === "folder"
+          ? (refreshMinutes === 0 ? "Local Folder (Manual)" : `Local Folder (${refreshMinutes}m)`)
+          : "Uploaded Files";
+
       statusPrefix = `${metaInfo.sourceLabel} | ${sortedDates.length} days, ${metaInfo.records} readings | Updated ${new Date().toLocaleTimeString()}`;
 
       const lastDate = sortedDates[sortedDates.length - 1];
       const lastTimes = days[lastDate] ? days[lastDate].time : [];
-      const latestStamp = metaInfo.latestTimestamp || (lastTimes.length ? `${lastDate} ${lastTimes[lastTimes.length - 1]}` : "--");
+      const latestStamp = lastTimes.length ? `${lastDate} ${lastTimes[lastTimes.length - 1]}` : "--";
       $("latestReading").textContent = latestStamp;
 
       const strip = $("changeStrip");
@@ -1376,80 +1550,111 @@
     } else {
       selectedDate = null;
       rebuildDateListbox();
-      setBadge("idle", "Waiting for data");
+      setBadge("idle", "No data loaded");
       statusPrefix = `No valid Meteo-42A records found in ${metaInfo.sourceLabel}`;
     }
     updateCountdownText();
   }
 
-  async function refreshData(isAuto) {
+  function clearAllData() {
+    clearTimeout(refreshTimer);
+    sourceMode = "none";
+    folderHandle = null;
+    days = {};
+    sortedDates = [];
+    selectedDate = null;
+    followLatest = true;
+    nextRefreshAt = 0;
+    prevRecordCount = null;
+    prevLatestStamp = null;
+    statusPrefix = "";
+    $("fileUpload").value = "";
+
+    Object.keys(charts).forEach(id => {
+      try { charts[id].destroy(); } catch (_) {}
+      delete charts[id];
+    });
+
+    $("kpiGrid").innerHTML = "";
+    $("totalsTable").innerHTML = "";
+    $("dashboardContent").style.display = "none";
+    $("changeStrip").classList.remove("visible");
+    $("emptyState").classList.add("visible");
+    $("btnRefresh").disabled = true;
+    showWarning("");
+    rebuildDateListbox();
+    setBadge("idle", "No data loaded");
+    $("statusText").textContent = "Upload .zip, .csv.gz, or .csv files or choose a local data folder to view readings.";
+    $("footerMode").textContent = `Refresh interval: ${refreshMinutes === 0 ? "Off" : refreshMinutes + " min"} | No data loaded`;
+  }
+
+  async function refreshFolder(isAuto) {
+    if (sourceMode !== "folder" || !folderHandle) return;
     clearTimeout(refreshTimer);
     $("btnRefresh").dataset.loading = "true";
     $("btnRefresh").disabled = true;
 
     try {
-      if (sourceMode === "folder" && folderHandle) {
-        const files = await collectFolderFiles(folderHandle, []);
-        const parsed = await parseFileList(files);
-        applyDataset(
-          parsed.days,
-          { sourceLabel: `Folder "${folderHandle.name}" (${parsed.files} files)`, records: parsed.records, problems: parsed.problems },
-          isAuto
-        );
-        $("footerMode").textContent = `Source: Local folder (${folderHandle.name}) | Auto-refresh every 7 minutes`;
-      } else if (sourceMode === "feed") {
-        const resp = await fetch(`${JSON_FEED_URL}?t=${Date.now()}`, { cache: "no-store" });
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const json = await resp.json();
-        applyDataset(
-          json.days,
-          {
-            station: json.station,
-            timezone: json.timezone,
-            latestTimestamp: json.latest_timestamp,
-            sourceLabel: liveServerConnected
-              ? `Live server (${json.source_files || 0} file(s))`
-              : `Auto feed (${json.source_files || 0} archive(s))`,
-            records: json.records_count || 0,
-            problems: json.problems || [],
-          },
-          isAuto
-        );
-        $("connMode").textContent = liveServerConnected ? "Live Server (SSE + 7m)" : "Auto Feed (7m)";
-        $("footerMode").textContent = liveServerConnected
-          ? "Source: live_server.py (instant file watch + 7-minute refresh)"
-          : "Source: data/radiation_data.json | Auto-refresh every 7 minutes";
-      }
+      const files = await collectFolderFiles(folderHandle, []);
+      const parsed = await parseFileList(files);
+      applyDataset(
+        parsed.days,
+        { sourceLabel: `Folder "${folderHandle.name}" (${parsed.files} files)`, records: parsed.records, problems: parsed.problems },
+        isAuto
+      );
+      $("footerMode").textContent = `Source: Local folder (${folderHandle.name}) | Refresh: ${refreshMinutes === 0 ? "Manual" : refreshMinutes + " min"}`;
     } catch (err) {
-      if (sourceMode === "feed" && !sortedDates.length) {
-        setBadge("idle", "Select folder");
-        $("emptyState").classList.add("visible");
-        $("dashboardContent").style.display = "none";
-        statusPrefix = 'Auto feed unavailable (open via server or click "Choose data folder")';
-        updateCountdownText();
-      } else {
-        setBadge("error", "Refresh error");
-        showWarning(`Refresh failed (${err.message}). Click "Refresh now" or choose the data folder again.`);
-      }
+      setBadge("error", "Refresh error");
+      showWarning(`Refresh failed (${err.message}). Click "Refresh now" or choose the data folder again.`);
     } finally {
       $("btnRefresh").dataset.loading = "false";
       $("btnRefresh").disabled = false;
-      nextRefreshAt = Date.now() + REFRESH_MS;
-      refreshTimer = setTimeout(() => refreshData(true), REFRESH_MS);
-      updateCountdownText();
+      scheduleNextRefresh();
     }
   }
 
-  function updateCountdownText() {
-    if (!statusPrefix) return;
-    if (!nextRefreshAt) {
-      $("statusText").textContent = statusPrefix;
+  async function pickFolder() {
+    if (!window.showDirectoryPicker) {
+      showWarning("Folder picker requires Google Chrome or Microsoft Edge. Use Load ZIP / CSV or drag-and-drop instead.");
       return;
     }
-    const secs = Math.max(0, Math.round((nextRefreshAt - Date.now()) / 1000));
-    const mm = Math.floor(secs / 60);
-    const ss = String(secs % 60).padStart(2, "0");
-    $("statusText").textContent = `${statusPrefix} | Next refresh in ${mm}:${ss}`;
+    try {
+      folderHandle = await window.showDirectoryPicker();
+      sourceMode = "folder";
+      followLatest = true;
+      selectedDate = null;
+      prevRecordCount = null;
+      prevLatestStamp = null;
+      statusPrefix = `Reading folder "${folderHandle.name}"...`;
+      updateCountdownText();
+      refreshFolder(false);
+    } catch (err) {
+      if (err.name !== "AbortError") showWarning(err.message);
+    }
+  }
+
+  async function handleUploadedFiles(fileList) {
+    const files = Array.from(fileList || []).filter(f => WANTED.test(f.name));
+    if (!files.length) {
+      showWarning("Please select .zip, .csv.gz, or .csv files.");
+      return;
+    }
+    clearTimeout(refreshTimer);
+    nextRefreshAt = 0;
+    sourceMode = "upload";
+    folderHandle = null;
+    followLatest = true;
+    selectedDate = null;
+    prevRecordCount = null;
+    prevLatestStamp = null;
+    $("statusText").textContent = `Reading ${files.length} uploaded file(s)...`;
+    const parsed = await parseFileList(files);
+    applyDataset(
+      parsed.days,
+      { sourceLabel: `Uploaded ${parsed.files} file(s)`, records: parsed.records, problems: parsed.problems },
+      false
+    );
+    $("footerMode").textContent = `Source: Uploaded files | Refresh setting: ${refreshMinutes === 0 ? "Off" : refreshMinutes + " min"} (choose a folder for auto-refresh)`;
   }
 
   function exportCsv() {
@@ -1481,79 +1686,105 @@
     URL.revokeObjectURL(url);
   }
 
-  async function pickFolder() {
-    if (!window.showDirectoryPicker) {
-      showWarning("Folder picker requires Google Chrome or Microsoft Edge. Use Load ZIP / CSV or drag-and-drop instead.");
-      return;
+  // Generic accessible combobox helper
+  function wireCombobox(rootId, triggerId, listId, onSelect) {
+    const root = $(rootId);
+    const trigger = $(triggerId);
+    const list = $(listId);
+    let isOpen = false;
+    let activeIdx = 0;
+
+    function getOpts() { return Array.from(list.querySelectorAll(".combo-option")); }
+    function highlight(idx) {
+      const opts = getOpts();
+      opts.forEach((el, i) => el.classList.toggle("active", i === idx));
+      if (opts[idx]) opts[idx].scrollIntoView({ block: "nearest" });
     }
-    try {
-      folderHandle = await window.showDirectoryPicker();
-      sourceMode = "folder";
-      followLatest = true;
-      selectedDate = null;
-      statusPrefix = `Reading folder "${folderHandle.name}"...`;
-      updateCountdownText();
-      refreshData(false);
-    } catch (err) {
-      if (err.name !== "AbortError") showWarning(err.message);
+    function open() {
+      const opts = getOpts();
+      if (!opts.length) return;
+      isOpen = true;
+      list.classList.add("open");
+      trigger.setAttribute("aria-expanded", "true");
+      const selIdx = opts.findIndex(el => el.getAttribute("aria-selected") === "true");
+      activeIdx = selIdx >= 0 ? selIdx : 0;
+      highlight(activeIdx);
+      list.focus();
     }
+    function close(refocus) {
+      isOpen = false;
+      list.classList.remove("open");
+      trigger.setAttribute("aria-expanded", "false");
+      if (refocus) trigger.focus();
+    }
+
+    trigger.addEventListener("click", () => (isOpen ? close(false) : open()));
+    trigger.addEventListener("keydown", e => {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+        e.preventDefault();
+        open();
+      }
+    });
+    list.addEventListener("click", e => {
+      const opt = e.target.closest(".combo-option");
+      if (opt) {
+        onSelect(opt);
+        close(true);
+      }
+    });
+    list.addEventListener("keydown", e => {
+      const opts = getOpts();
+      if (!opts.length) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        activeIdx = Math.min(opts.length - 1, activeIdx + 1);
+        highlight(activeIdx);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        activeIdx = Math.max(0, activeIdx - 1);
+        highlight(activeIdx);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        activeIdx = 0;
+        highlight(activeIdx);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        activeIdx = opts.length - 1;
+        highlight(activeIdx);
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (opts[activeIdx]) onSelect(opts[activeIdx]);
+        close(true);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        close(true);
+      }
+    });
+    document.addEventListener("click", e => {
+      if (isOpen && !root.contains(e.target)) close(false);
+    });
   }
 
-  async function handleUploadedFiles(fileList) {
-    const files = Array.from(fileList || []).filter(f => WANTED.test(f.name));
-    if (!files.length) {
-      showWarning("Please select .zip, .csv.gz, or .csv files.");
-      return;
-    }
-    sourceMode = "upload";
-    folderHandle = null;
-    followLatest = true;
-    selectedDate = null;
-    const parsed = await parseFileList(files);
-    applyDataset(
-      parsed.days,
-      { sourceLabel: `Loaded ${parsed.files} file(s)`, records: parsed.records, problems: parsed.problems },
-      false
-    );
-    $("footerMode").textContent = "Source: Uploaded files | Use Choose data folder or update_data.py for live 7-minute refresh";
-  }
+  wireCombobox("datePicker", "dateTrigger", "dateListbox", opt => selectDate(opt.dataset.date, false));
+  wireCombobox("refreshPicker", "refreshTrigger", "refreshListbox", opt => setRefreshInterval(Number(opt.dataset.minutes), true));
 
-  function connectLiveEvents() {
-    if (!window.EventSource || !location.protocol.startsWith("http")) return;
-    try {
-      eventSource = new EventSource("/api/events");
-      eventSource.addEventListener("connected", () => {
-        liveServerConnected = true;
-        $("connMode").textContent = "Live Server (SSE + 7m)";
-        setBadge("live", "Live Server (SSE + 7m)");
-      });
-      eventSource.addEventListener("dataset_updated", () => {
-        if (sourceMode === "feed") refreshData(true);
-      });
-      eventSource.onerror = () => {
-        // Silently fall back to standard 7-minute feed polling (e.g., on GitHub Pages)
-        if (!liveServerConnected && eventSource) {
-          eventSource.close();
-          eventSource = null;
-        }
-      };
-    } catch (_) {}
-  }
-
-  $("btnPickFolder").addEventListener("click", () => {
-    $("connMode").textContent = "Local Folder (7m)";
-    pickFolder();
+  $("btnApplyRefresh").addEventListener("click", () => {
+    const val = Number($("customRefreshMin").value);
+    if (Number.isFinite(val) && val >= 1 && val <= 120) setRefreshInterval(val, true);
   });
+  $("customRefreshMin").addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const val = Number($("customRefreshMin").value);
+      if (Number.isFinite(val) && val >= 1 && val <= 120) setRefreshInterval(val, true);
+    }
+  });
+
+  $("btnPickFolder").addEventListener("click", pickFolder);
   $("btnEmptyPick").addEventListener("click", pickFolder);
-  $("btnRefresh").addEventListener("click", async () => {
-    if (liveServerConnected && sourceMode === "feed") {
-      try {
-        await fetch("/api/refresh", { method: "POST" });
-      } catch (_) {}
-    }
-    refreshData(false);
-  });
+  $("btnRefresh").addEventListener("click", () => refreshFolder(false));
   $("btnExport").addEventListener("click", exportCsv);
+  $("btnClear").addEventListener("click", clearAllData);
   $("fileUpload").addEventListener("change", e => handleUploadedFiles(e.target.files));
 
   $("btnPrev").addEventListener("click", () => {
@@ -1566,52 +1797,6 @@
   });
   $("btnLatest").addEventListener("click", () => {
     if (sortedDates.length) selectDate(sortedDates[sortedDates.length - 1], true);
-  });
-
-  $("dateTrigger").addEventListener("click", () => (listboxOpen ? closeListbox(false) : openListbox()));
-  $("dateTrigger").addEventListener("keydown", e => {
-    if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
-      e.preventDefault();
-      openListbox();
-    }
-  });
-  $("dateListbox").addEventListener("click", e => {
-    const opt = e.target.closest(".date-option");
-    if (opt) {
-      selectDate(opt.dataset.date, false);
-      closeListbox(true);
-    }
-  });
-  $("dateListbox").addEventListener("keydown", e => {
-    if (!sortedDates.length) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      activeOptionIdx = Math.min(sortedDates.length - 1, activeOptionIdx + 1);
-      highlightOption(activeOptionIdx);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      activeOptionIdx = Math.max(0, activeOptionIdx - 1);
-      highlightOption(activeOptionIdx);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      activeOptionIdx = 0;
-      highlightOption(activeOptionIdx);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      activeOptionIdx = sortedDates.length - 1;
-      highlightOption(activeOptionIdx);
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      if (sortedDates[activeOptionIdx]) selectDate(sortedDates[activeOptionIdx], false);
-      closeListbox(true);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      closeListbox(true);
-    }
-  });
-
-  document.addEventListener("click", e => {
-    if (listboxOpen && !$("datePicker").contains(e.target)) closeListbox(false);
   });
 
   $("totalsTable").addEventListener("click", e => {
@@ -1632,9 +1817,17 @@
     setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   });
   try {
-    const saved = localStorage.getItem("meteo42a_theme");
-    if (saved === "light" || saved === "dark") setTheme(saved);
-  } catch (_) {}
+    const savedTheme = localStorage.getItem("meteo42a_theme");
+    if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
+    const savedRefresh = localStorage.getItem("meteo42a_refresh_min");
+    if (savedRefresh !== null && Number.isFinite(Number(savedRefresh))) {
+      setRefreshInterval(Number(savedRefresh), false);
+    } else {
+      setRefreshInterval(7, false);
+    }
+  } catch (_) {
+    setRefreshInterval(7, false);
+  }
 
   let dragDepth = 0;
   window.addEventListener("dragenter", e => {
@@ -1657,12 +1850,12 @@
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && nextRefreshAt && Date.now() >= nextRefreshAt) refreshData(true);
+    if (!document.hidden && sourceMode === "folder" && nextRefreshAt && Date.now() >= nextRefreshAt) {
+      refreshFolder(true);
+    }
   });
 
   setInterval(updateCountdownText, 1000);
-  connectLiveEvents();
-  refreshData(false);
 })();
 </script>
 </body>
